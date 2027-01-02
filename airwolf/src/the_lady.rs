@@ -28,6 +28,7 @@ pub struct TheLady {
     /// her wreck — but an aircraft still chases wherever she went down, and that is read off here
     /// rather than off a seat that no longer exists.
     last_pos: (i16, i16),
+    backflip_state: Option<BackflipState>,
 }
 
 impl TheLady {
@@ -42,6 +43,7 @@ impl TheLady {
             last_bullet: 0.0,
             alive: true,
             last_pos: (0, 0),
+            backflip_state: None,
         }
     }
 
@@ -70,6 +72,7 @@ impl TheLady {
             last_bullet: 0.0,
             alive: true,
             last_pos: (0, 0),
+            backflip_state: None,
         }
     }
 
@@ -94,13 +97,16 @@ impl TheLady {
     }
 
     fn move_it(&mut self, ctx: &mut Context, world: &mut Sky) {
-        let mut lady = world.member_mut(self.member);
-        let bounds = lady.bounds();
         let buttons = ctx.buttons_down();
 
+        if buttons.contains(Button::Left | Button::Right) {
+            self.back_flip(ctx, world);
+        }
+
+        let mut lady = world.member_mut(self.member);
+        let mut velocity = Velocity::default();
         // An axis at a time, and each of them only while there is screen left on that side, so a
         // diagonal held into an edge carries on along it.
-        let mut velocity = Velocity::default();
         if buttons.contains(Button::Left) {
             velocity.dx -= SPEED;
         }
@@ -115,6 +121,12 @@ impl TheLady {
         }
 
         lady.set_velocity(velocity);
+    }
+
+    pub fn back_flip(&mut self, ctx: &mut Context, world: &mut Sky) {
+        let mut lady = world.member_mut(self.member);
+        lady.set_sprite(Some(SPRITE_ID_TURN));
+        self.backflip_state = Some(BackflipState::Turned);
     }
 }
 
@@ -190,13 +202,34 @@ impl Entity for TheLady {
     }
 }
 
+#[derive(Debug)]
+enum BackflipState {
+    /// 1. Turned towards top-right, port side up.
+    Turned,
+    /// 2. Turned and flipped upside-down.
+    TurnedFlipped,
+    /// 3. Backflipped.
+    Backflipped,
+    /// 4. Turned towards bottom-left, still flipped.
+    TurnedBackFlipped,
+    /// 5. Turned back, starboard side up.
+    TurnedBack,
+}
+
 const SPRITE_ID: SpriteId = SpriteId(1);
+const SPRITE_ID_TURN: SpriteId = SpriteId(2);
+const SPRITE_ID_TURN_FLIPPED: SpriteId = SpriteId(3);
+const SPRITE_ID_BACK_FLIPPED: SpriteId = SpriteId(4);
+
 const WIDTH: u16 = 8;
 const HEIGHT: u16 = 8;
+
 const MAIN_ROTOR_OFFSET: Position = Position { x: 4, y: 3 };
 const MAIN_ROTOR_LENGTH: NonZeroU8 = NonZeroU8::new(3).unwrap();
 const TAIL_ROTOR_OFFSET: Position = Position { x: 4, y: 7 };
 const TAIL_ROTOR_LENGTH: NonZeroU8 = NonZeroU8::new(2).unwrap();
+
 const STARTING_POSITION: Position = Position { x: 63, y: 111 };
 const SPEED: f32 = 0.7;
+
 const DESTROY_SFX: SfxId = SfxId::new(1).unwrap();
