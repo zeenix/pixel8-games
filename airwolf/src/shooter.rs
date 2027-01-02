@@ -13,7 +13,10 @@ pub trait Shooter: Entity {
     fn reset_last_bullet(&mut self, ctx: &Context);
 
     fn shoot(&mut self, ctx: &mut Context, world: &mut Sky, bullets: &mut VecView<Bullet>) {
-        if !self.alive() || !self.bullet_cool_down(ctx) || !self.is_enemy() && !ctx.btn(Button::O) {
+        if !self.can_shoot()
+            || !self.bullet_cool_down(ctx)
+            || !self.is_enemy() && !ctx.btn(Button::O)
+        {
             return;
         }
 
@@ -45,6 +48,11 @@ pub trait Shooter: Entity {
                 logf!(ctx, "Err: Too many bullets: {}", super::MAX_BULLETS);
             }
         }
+    }
+
+    /// Whether the shooter is in a state to fire at all.
+    fn can_shoot(&self) -> bool {
+        self.alive()
     }
 
     /// Returns true if there has been sufficient time since the last bullet.

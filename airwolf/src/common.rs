@@ -8,8 +8,10 @@ pub const AIRCRAFT: SpriteFlag = SpriteFlag::Flag1;
 pub const FRIENDLY_SHOT: SpriteFlag = SpriteFlag::Flag2;
 /// And one of theirs, coming down it.
 pub const ENEMY_SHOT: SpriteFlag = SpriteFlag::Flag3;
+/// The lady in a backflip. Nobody heeds it, so every shot and every aircraft passes through her.
+pub const BACKFLIP: SpriteFlag = SpriteFlag::Flag4;
 
-// The four flags above are written on the sprites each side of the fight is drawn from, in the
+// The five flags above are written on the sprites each side of the fight is drawn from, in the
 // sprite editor, and they are the whole of airwolf's collision: the world reads them off the cell
 // each entity wears, writes what it met into that entity's own contacts, and each of them settles
 // for itself what the flags it met cost it. Nothing here walks a pair.
