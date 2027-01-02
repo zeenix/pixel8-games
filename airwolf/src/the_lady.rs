@@ -2,9 +2,9 @@ use core::num::NonZeroU8;
 
 use heapless::VecView;
 use pixel8::{
-    physics::{Member, MemberId, Velocity},
+    physics::{Bounds, Member, MemberId, Velocity},
     plume::Explosion,
-    Button, Context, Graphics, SfxId, SpriteId, SCREEN_HEIGHT, SCREEN_WIDTH,
+    Button, Context, Graphics, SfxId, SpriteId,
 };
 
 use crate::{
@@ -59,6 +59,7 @@ impl TheLady {
         // A ram or a shot, which is the whole of what can end her — the same pair `react` asks
         // about. Our own shots stream past her every update and are none of her business.
         .heeding(AIRCRAFT | ENEMY_SHOT)
+        .confined_to(Bounds::screen())
         .enlist(world)
         .expect("a seat for the lady");
 
@@ -94,22 +95,21 @@ impl TheLady {
 
     fn move_it(&mut self, ctx: &mut Context, world: &mut Sky) {
         let mut lady = world.member_mut(self.member);
-        let bounds = lady.bounds();
         let buttons = ctx.buttons_down();
 
-        // An axis at a time, and each of them only while there is screen left on that side, so a
-        // diagonal held into an edge carries on along it.
+        // The world holds her on the screen an axis at a time, so a diagonal held into an edge
+        // carries on along it.
         let mut velocity = Velocity::default();
-        if buttons.contains(Button::Left) && bounds.x() > -1 {
+        if buttons.contains(Button::Left) {
             velocity.dx -= SPEED;
         }
-        if buttons.contains(Button::Right) && bounds.right() < SCREEN_WIDTH as i16 - 2 {
+        if buttons.contains(Button::Right) {
             velocity.dx += SPEED;
         }
-        if buttons.contains(Button::Up) && bounds.y() > 0 {
+        if buttons.contains(Button::Up) {
             velocity.dy -= SPEED;
         }
-        if buttons.contains(Button::Down) && bounds.bottom() < SCREEN_HEIGHT as i16 {
+        if buttons.contains(Button::Down) {
             velocity.dy += SPEED;
         }
 
