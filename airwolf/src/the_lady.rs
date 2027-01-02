@@ -1,4 +1,4 @@
-use core::num::NonZeroU8;
+use core::{f32::consts::FRAC_PI_4, num::NonZeroU8};
 
 use heapless::VecView;
 use pixel8::{
@@ -20,7 +20,7 @@ pub struct TheLady {
     /// Her seat: where she is, how fast, and what her last step ran into — an aircraft, or a shot
     /// of theirs. The world writes it and `react` reads it, in the same update.
     member: MemberId,
-    /// `None` in a backflip.
+    /// `None` while she is upside-down. Her body hides the rotor then.
     main_rotor: Option<Rotor>,
     tail_rotor: Rotor,
     last_bullet: f32,
@@ -269,7 +269,11 @@ impl BackflipState {
                 sprite: SPRITE_ID_TURN,
                 flip_x: false,
                 flip_y: false,
-                main_rotor: None,
+                main_rotor: Some(Rotor::sideways(
+                    Position { x: 5, y: 5 },
+                    MAIN_ROTOR_LENGTH,
+                    -FRAC_PI_4,
+                )),
                 tail_rotor: Rotor::new(Position { x: 0, y: 7 }, TAIL_ROTOR_LENGTH),
             },
             Self::TurnedFlipped => Pose {
@@ -299,7 +303,11 @@ impl BackflipState {
                 sprite: SPRITE_ID_TURN,
                 flip_x: true,
                 flip_y: false,
-                main_rotor: None,
+                main_rotor: Some(Rotor::sideways(
+                    Position { x: 2, y: 5 },
+                    MAIN_ROTOR_LENGTH,
+                    FRAC_PI_4,
+                )),
                 tail_rotor: Rotor::new(Position { x: 7, y: 7 }, TAIL_ROTOR_LENGTH),
             },
         }
