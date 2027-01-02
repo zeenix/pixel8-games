@@ -44,8 +44,8 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "pixel8"
-version = "0.1.0"
-source = "git+https://github.com/zeenix/pixel8#a53d5e9399d52172072f1904c106c3e852618c8b"
+version = "0.2.4"
+source = "git+https://github.com/zeenix/pixel8#361eeea3635400fdd27684e6a69e9f8328b18942"
 dependencies = [
  "heapless",
 ]
