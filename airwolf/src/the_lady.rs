@@ -1,6 +1,10 @@
-use core::{f32::consts::FRAC_PI_4, num::NonZeroU8};
+use core::{
+    f32::consts::{FRAC_PI_4, TAU},
+    num::NonZeroU8,
+};
 
 use heapless::VecView;
+use libm::{cosf, sinf};
 use pixel8::{
     physics::{Bounds, Member, MemberId, Velocity},
     plume::Explosion,
@@ -33,6 +37,9 @@ pub struct TheLady {
     backflip_state: Option<BackflipState>,
     /// The number of updates until `backflip_state` can change.
     backflip_timer: u8,
+    /// Where she would be without the circle of her backflip. The backflip ends there. Level flight
+    /// does not use this field.
+    level_pos: (f32, f32),
 }
 
 impl TheLady {
@@ -49,6 +56,7 @@ impl TheLady {
             last_pos: (0, 0),
             backflip_state: None,
             backflip_timer: 0,
+            level_pos: (0.0, 0.0),
         }
     }
 
@@ -79,6 +87,7 @@ impl TheLady {
             last_pos: (0, 0),
             backflip_state: None,
             backflip_timer: 0,
+            level_pos: (0.0, 0.0),
         }
     }
 
@@ -113,7 +122,10 @@ impl TheLady {
 
         let state = match self.backflip_state {
             Some(state) => state.next(),
-            None if ctx.btn(Button::X) => Some(BackflipState::Turned),
+            None if ctx.btn(Button::X) => {
+                self.level_pos = world.member(self.member).pos();
+                Some(BackflipState::Turned)
+            }
             None => return,
         };
         let (pose, duration) = match state {
@@ -148,6 +160,19 @@ impl TheLady {
         }
         if buttons.contains(Button::Down) {
             velocity.dy += SPEED;
+        }
+
+        // A backflip adds a circle to what the player steers. An edge of the screen can flatten the
+        // circle, but it does not change where the circle ends.
+        if let Some(state) = self.backflip_state {
+            self.level_pos.0 += velocity.dx;
+            self.level_pos.1 += velocity.dy;
+            let (circle_x, circle_y) = state.circle_offset(self.backflip_timer);
+            let (x, y) = lady.pos();
+            velocity = Velocity::new(
+                self.level_pos.0 + circle_x - x,
+                self.level_pos.1 + circle_y - y,
+            );
         }
 
         lady.set_velocity(velocity);
@@ -262,6 +287,21 @@ impl BackflipState {
         }
     }
 
+    /// Where the circle of the backflip takes her, relative to its start.
+    ///
+    /// `timer` is the number of updates until the next state. The circle starts at its leftmost
+    /// point and goes clockwise: right-up, down and left-up.
+    fn circle_offset(self, timer: u8) -> (f32, f32) {
+        // The updates since the start of the backflip, this one included.
+        let flown = (self as u8 + 1) * BACKFLIP_STATE_DURATION + 1 - timer;
+        let angle = TAU * flown as f32 / BACKFLIP_DURATION as f32;
+
+        (
+            BACKFLIP_RADIUS * (1.0 - cosf(angle)),
+            -BACKFLIP_RADIUS * sinf(angle),
+        )
+    }
+
     /// How she looks in this state.
     fn pose(self) -> Pose {
         match self {
@@ -350,6 +390,10 @@ const SPEED: f32 = 0.7;
 
 /// The number of updates that each state of the backflip lasts: a tenth of a second.
 const BACKFLIP_STATE_DURATION: u8 = 6;
+/// The number of updates that all five states last together.
+const BACKFLIP_DURATION: u8 = 5 * BACKFLIP_STATE_DURATION;
+/// The radius of the circle that she flies in a backflip, in pixels.
+const BACKFLIP_RADIUS: f32 = 8.0;
 /// The number of updates from the end of a backflip until she can start the next one: a second.
 const BACKFLIP_COOL_DOWN: u8 = 60;
 
