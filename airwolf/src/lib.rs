@@ -14,7 +14,7 @@ use pixel8::{physics::World, plume::Explosion, *};
 
 use crate::{
     bullet::Bullet,
-    common::{Position, AIRCRAFT, ENEMY_SHOT, FRIENDLY_SHOT, LADY},
+    common::{Position, AIRCRAFT, BACKFLIP, ENEMY_SHOT, FRIENDLY_SHOT, LADY},
     enemy_aircraft::EnemyAircraft,
     entity::Entity,
     scrolling_map::ScrollingMap,
@@ -317,7 +317,7 @@ impl Game for Cart {
         // its own.
         gfx.set_transparent_color(Color::BLACK, false);
         gfx.set_transparent_color(Color::DARK_GREY, true);
-        self.world.draw(gfx, LADY);
+        self.world.draw(gfx, LADY | BACKFLIP);
         gfx.reset_transparency();
         self.the_lady.draw_rotors(gfx);
 
